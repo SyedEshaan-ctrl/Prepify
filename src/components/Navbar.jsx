@@ -1,24 +1,46 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Briefcase, LogOut } from 'lucide-react';
+import { Briefcase, LogOut, Moon, Sun } from 'lucide-react';
 import { useAuth } from '../AuthContext';
 
 const Navbar = () => {
   const { currentUser, loginWithGoogle, logout } = useAuth();
+  const [theme, setTheme] = useState(localStorage.getItem('theme') || 'light');
+
+  useEffect(() => {
+    if (theme === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+    }
+    localStorage.setItem('theme', theme);
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme(prev => prev === 'light' ? 'dark' : 'light');
+  };
 
   return (
     <nav className="navbar glass">
       <Link to="/" className="navbar-logo">
-        <Briefcase size={28} color="#10b981" />
+        <Briefcase size={28} color="var(--border-color)" />
         Prepify
       </Link>
       <div className="navbar-links">
         <Link to="/resume-builder">Resume Builder</Link>
-        <Link to="/cv-generator">CV Generator</Link>
+        <Link to="/cv-generator">Templates</Link>
         <Link to="/resume-versioning">Versioning</Link>
         <Link to="/ats-score-calculator">ATS Score</Link>
-        <Link to="/resume-job-analyzer">Resume vs Job</Link>
         <Link to="/latest-job-finder">Jobs</Link>
+        
+        <button 
+          onClick={toggleTheme} 
+          style={{ background: 'transparent', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', color: 'var(--text-muted)' }}
+          aria-label="Toggle Dark Mode"
+        >
+          {theme === 'light' ? <Moon size={20} /> : <Sun size={20} />}
+        </button>
+
         {currentUser ? (
           <div className="user-profile">
             <img src={currentUser.picture || 'https://via.placeholder.com/40'} alt="Profile" />
@@ -37,3 +59,4 @@ const Navbar = () => {
 };
 
 export default Navbar;
+

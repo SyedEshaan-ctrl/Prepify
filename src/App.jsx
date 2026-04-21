@@ -7,7 +7,6 @@ import ResumeBuilder from './pages/ResumeBuilder';
 import CvGenerator from './pages/CvGenerator';
 import ResumeVersioning from './pages/ResumeVersioning';
 import AtsScoreCalculator from './pages/AtsScoreCalculator';
-import ResumeJobAnalyzer from './pages/ResumeJobAnalyzer';
 import LatestJobFinder from './pages/LatestJobFinder';
 
 // Load client ID from .env
@@ -27,7 +26,6 @@ function App() {
                 <Route path="/cv-generator" element={<CvGenerator />} />
                 <Route path="/resume-versioning" element={<ResumeVersioning />} />
                 <Route path="/ats-score-calculator" element={<AtsScoreCalculator />} />
-                <Route path="/resume-job-analyzer" element={<ResumeJobAnalyzer />} />
                 <Route path="/latest-job-finder" element={<LatestJobFinder />} />
               </Routes>
             </main>
@@ -39,3 +37,4 @@ function App() {
 }
 
 export default App;
+

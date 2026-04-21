@@ -1,33 +1,84 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
-import { Download, Plus, Trash2 } from 'lucide-react';
+import { Download, Plus, Trash2, Undo2, Redo2 } from 'lucide-react';
 import ResumePreview from '../components/ResumePreview';
 
 const ResumeBuilder = () => {
-  const [formData, setFormData] = useState({
-    personalInfo: {
-      name: 'Alex Chen',
-      email: 'alex.chen@email.com',
-      phone: '(555) 123-4567',
-      linkedin: 'linkedin.com/in/alexchen',
-      github: 'github.com/alexchen'
-    },
-    summary: 'Results-driven Full Stack Software Engineer with 3+ years of experience designing scalable microservices and high-performance web applications. Expertise in React.js, Node.js, and AWS cloud infrastructure. Proven track record of improving system efficiency by 40% and leading agile cross-functional teams to deliver enterprise SaaS products ahead of schedule.',
-    education: [
-      { id: Date.now(), institution: 'University of California, Berkeley', location: 'Berkeley, CA', degree: 'Bachelor of Science in Computer Science', year: 'Aug 2017 – May 2021' }
-    ],
-    experience: [
-      { id: Date.now() + 1, role: 'Software Engineer II', company: 'TechNova Solutions', location: 'San Francisco, CA', duration: 'June 2021 – Present', description: 'Architected and deployed highly scalable RESTful microservices using Node.js and Express, supporting over 100,000 Daily Active Users (DAU). Reduced database query latency by 35% by implementing Redis caching and optimizing complex PostgreSQL queries. Spearheaded the migration of a legacy monolithic frontend to a modern Next.js/React architecture, improving Core Web Vitals (LCP) by 2.1 seconds. Configured CI/CD pipelines using GitHub Actions and Docker, reducing deployment times by 50%.' }
-    ],
-    projects: [
-      { id: Date.now() + 2, name: 'CloudMetrics Analytics Dashboard', tech: 'React, TypeScript, Python, FastAPI, AWS S3', duration: 'Jan 2023 – April 2023', description: 'Developed a real-time analytics dashboard that ingests, processes, and visualizes over 1 million daily data points. Implemented secure OAuth 2.0 authentication architecture utilizing JSON Web Tokens (JWT) and Role-Based Access Control (RBAC). Containerized the backend infrastructure with Docker and orchestrated deployment via Kubernetes.' }
-    ],
-    certifications: [
-      { id: Date.now() + 3, title: 'AWS Certified Solutions Architect – Associate', issuer: 'Amazon Web Services (AWS)', date: 'Oct 2022' }
-    ],
-    skills: 'Languages: JavaScript (ES6+), TypeScript, Python, SQL, HTML5, CSS3. Frameworks: React.js, Next.js, Node.js, Express, FastAPI. Databases: PostgreSQL, MongoDB, Redis. Tools: Git, Docker, Kubernetes, AWS (EC2, S3, RDS), Jest, Webpack, CI/CD.'
+  const [formData, setFormData] = useState(() => {
+    const saved = localStorage.getItem('currentResume');
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch(e) {}
+    }
+    return {
+      personalInfo: {
+        name: 'Alex Chen',
+        email: 'alex.chen@email.com',
+        phone: '(555) 123-4567',
+        linkedin: 'linkedin.com/in/alexchen',
+        github: 'github.com/alexchen'
+      },
+      summary: 'Results-driven Full Stack Software Engineer with 3+ years of experience designing scalable microservices and high-performance web applications. Expertise in React.js, Node.js, and AWS cloud infrastructure. Proven track record of improving system efficiency by 40% and leading agile cross-functional teams to deliver enterprise SaaS products ahead of schedule.',
+      education: [
+        { id: Date.now(), institution: 'University of California, Berkeley', location: 'Berkeley, CA', degree: 'Bachelor of Science in Computer Science', year: 'Aug 2017 – May 2021' }
+      ],
+      experience: [
+        { id: Date.now() + 1, role: 'Software Engineer II', company: 'TechNova Solutions', location: 'San Francisco, CA', duration: 'June 2021 – Present', description: 'Architected and deployed highly scalable RESTful microservices using Node.js and Express, supporting over 100,000 Daily Active Users (DAU). Reduced database query latency by 35% by implementing Redis caching and optimizing complex PostgreSQL queries. Spearheaded the migration of a legacy monolithic frontend to a modern Next.js/React architecture, improving Core Web Vitals (LCP) by 2.1 seconds. Configured CI/CD pipelines using GitHub Actions and Docker, reducing deployment times by 50%.' }
+      ],
+      projects: [
+        { id: Date.now() + 2, name: 'CloudMetrics Analytics Dashboard', tech: 'React, TypeScript, Python, FastAPI, AWS S3', duration: 'Jan 2023 – April 2023', description: 'Developed a real-time analytics dashboard that ingests, processes, and visualizes over 1 million daily data points. Implemented secure OAuth 2.0 authentication architecture utilizing JSON Web Tokens (JWT) and Role-Based Access Control (RBAC). Containerized the backend infrastructure with Docker and orchestrated deployment via Kubernetes.' }
+      ],
+      certifications: [
+        { id: Date.now() + 3, title: 'AWS Certified Solutions Architect – Associate', issuer: 'Amazon Web Services (AWS)', date: 'Oct 2022' }
+      ],
+      skills: 'Languages: JavaScript (ES6+), TypeScript, Python, SQL, HTML5, CSS3. Frameworks: React.js, Next.js, Node.js, Express, FastAPI. Databases: PostgreSQL, MongoDB, Redis. Tools: Git, Docker, Kubernetes, AWS (EC2, S3, RDS), Jest, Webpack, CI/CD.'
+    };
   });
+
+  // --- History State for Undo/Redo ---
+  const [history, setHistory] = useState([formData]);
+  const [historyIndex, setHistoryIndex] = useState(0);
+
+  // Debounced history push
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      // Create a string version for comparison to avoid deep equality check overhead
+      const currentFormStr = JSON.stringify(formData);
+      const lastHistoryStr = JSON.stringify(history[historyIndex]);
+      
+      if (currentFormStr !== lastHistoryStr) {
+        const newHistory = history.slice(0, historyIndex + 1);
+        newHistory.push(formData);
+        if (newHistory.length > 50) newHistory.shift(); // Keep last 50 states to prevent memory bloat
+        setHistory(newHistory);
+        setHistoryIndex(newHistory.length - 1);
+      }
+    }, 800); // Wait 800ms after last keystroke to save state
+    
+    return () => clearTimeout(timeout);
+  }, [formData]);
+
+  const handleUndo = () => {
+    if (historyIndex > 0) {
+      const newIndex = historyIndex - 1;
+      setHistoryIndex(newIndex);
+      setFormData(history[newIndex]);
+    }
+  };
+
+  const handleRedo = () => {
+    if (historyIndex < history.length - 1) {
+      const newIndex = historyIndex + 1;
+      setHistoryIndex(newIndex);
+      setFormData(history[newIndex]);
+    }
+  };
+
+  useEffect(() => {
+    localStorage.setItem('currentResume', JSON.stringify(formData));
+  }, [formData]);
 
   const resumeRef = useRef();
 
@@ -69,15 +120,26 @@ const ResumeBuilder = () => {
   const downloadPDF = () => {
     const input = resumeRef.current;
     
-    html2canvas(input, { scale: 2 }).then((canvas) => {
+    // Temporarily apply white background to ensure clean PDF export
+    const originalBackground = input.style.background;
+    input.style.background = 'white';
+    
+    html2canvas(input, { scale: 2, useCORS: true }).then((canvas) => {
       const imgData = canvas.toDataURL('image/png');
       const pdf = new jsPDF('p', 'mm', 'a4');
-      
       const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+      // Calculate height strictly based on content scaling
+      const contentHeight = (canvas.height * pdfWidth) / canvas.width;
+      const pdfHeight = pdf.internal.pageSize.getHeight();
       
-      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
-      pdf.save('prepify-resume.pdf');
+      // If content is larger than a page, let it overflow onto a new page, 
+      // but typically we scale to fit A4 width. We want it strictly Full Page.
+      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, Math.max(contentHeight, pdfHeight));
+      
+      const fileName = formData.personalInfo.name ? `${formData.personalInfo.name.replace(/\s+/g, '_')}_Resume.pdf` : 'Professional_Resume.pdf';
+      pdf.save(fileName);
+      
+      input.style.background = originalBackground;
     });
   };
 
@@ -87,9 +149,30 @@ const ResumeBuilder = () => {
       <div className="builder-controls">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
             <h2 style={{ fontSize: '1.5rem'}}>Resume Builder</h2>
+          <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <button className="btn btn-secondary" onClick={handleUndo} disabled={historyIndex === 0} style={{ padding: '0.4rem 0.6rem', fontSize: '0.875rem' }} title="Undo">
+              <Undo2 size={16} />
+            </button>
+            <button className="btn btn-secondary" onClick={handleRedo} disabled={historyIndex === history.length - 1} style={{ padding: '0.4rem 0.6rem', fontSize: '0.875rem' }} title="Redo">
+              <Redo2 size={16} />
+            </button>
+            <button className="btn btn-primary" onClick={() => {
+                const savedVersions = JSON.parse(localStorage.getItem('resumeVersions') || '[]');
+                const newVer = { 
+                  id: Date.now().toString(), 
+                  name: `Version ${savedVersions.length + 1} - ${formData.personalInfo.name || 'Untitled'}`, 
+                  updatedAt: new Date().toLocaleDateString(), 
+                  formData 
+                };
+                localStorage.setItem('resumeVersions', JSON.stringify([newVer, ...savedVersions]));
+                alert('Version saved successfully!');
+              }} style={{ padding: '0.4rem 0.8rem', fontSize: '0.875rem' }}>
+              Save Version
+            </button>
             <button className="btn btn-secondary" onClick={() => setFormData({ personalInfo: {name:'',email:'',phone:'',linkedin:'',github:''}, summary:'', education:[], experience:[], projects:[], certifications:[], skills:'' })} style={{ padding: '0.4rem 0.8rem', fontSize: '0.875rem' }}>
               Clear All
             </button>
+          </div>
         </div>
         
         {/* Personal Info */}
@@ -276,3 +359,4 @@ const ResumeBuilder = () => {
 };
 
 export default ResumeBuilder;
+

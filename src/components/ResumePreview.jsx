@@ -122,3 +122,4 @@ const ResumePreview = forwardRef(({ data }, ref) => {
 });
 
 export default ResumePreview;
+
